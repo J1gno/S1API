@@ -84,10 +84,10 @@ namespace S1API.Internal.Lifecycle
                     
                     QuestManager.DestroyAll();
                     QuestPatches.ResetState();
-                    Trash.RecyclerRegistry.ClearSceneState();
                     global::S1API.Map.Building.All.Clear();
                     DeliveryLocation.All.Clear();
                     Seat.Clear();
+                    Trash.RecyclerRegistry.ClearSceneState();
                     ParkingLotRegistry.All.Clear();
                     ShopManager.InvalidateCache();
                     DeferredMapResolver.Clear();
