@@ -26,10 +26,25 @@ namespace S1API.Internal.Abstraction
             if (subscriptions.ContainsKey((listener, eventName)))
                 return;
 
-            NativeAction wrapped = SceneReferences.Relay(listener);
+            var sceneOwner = owner as UnityEngine.Object;
+            NativeAction wrapped = SceneReferences.Relay(listener, sceneOwner);
             subscribe(wrapped);
             subscriptions.Add((listener, eventName), wrapped);
-            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, eventName)));
+            ForgetOnUnload(subscriptions, listener, eventName, sceneOwner);
+        }
+
+        // A listener that was removed and added again by then has a newer record, which stays.
+        private static void ForgetOnUnload(Dictionary<(Delegate, string?), object> subscriptions, Delegate listener, string? eventName, UnityEngine.Object? owner)
+        {
+            var key = new WeakReference<Delegate>(listener);
+            var added = new WeakReference(subscriptions[(listener, eventName)]);
+            SceneReferences.ReleaseOnUnload(() =>
+            {
+                if (key.TryGetTarget(out var target)
+                    && subscriptions.TryGetValue((target, eventName), out object? current)
+                    && ReferenceEquals(current, added.Target))
+                    subscriptions.Remove((target, eventName));
+            }, owner);
         }
 
         internal static void RemoveListener(Action listener, object owner, string eventName, Action<NativeAction> unsubscribe)
@@ -75,7 +90,7 @@ namespace S1API.Internal.Abstraction
                 return;
 
             var subscriptions = Subscribe(listener, SceneReferences.Relay(listener, owner), unityEvent);
-            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, null)), owner);
+            ForgetOnUnload(subscriptions, listener, null, owner);
         }
 
         private static Dictionary<(Delegate, string?), object> Subscribe(Action listener, Action target, UnityEvent unityEvent)
@@ -134,7 +149,7 @@ namespace S1API.Internal.Abstraction
                 return;
 
             var subscriptions = Subscribe(listener, SceneReferences.Relay(listener, owner), unityEvent);
-            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, null)), owner);
+            ForgetOnUnload(subscriptions, listener, null, owner);
         }
 
         private static Dictionary<(Delegate, string?), object> Subscribe<T>(Action<T> listener, Action<T> target, UnityEvent<T> unityEvent)
