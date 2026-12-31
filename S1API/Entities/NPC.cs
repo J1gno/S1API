@@ -3392,7 +3392,7 @@ namespace S1API.Entities
         /// </summary>
         public event Action OnDeath
         {
-            add => global::S1API.Utils.EventHelper.AddListener(value, S1NPC.Health.onDie);
+            add => global::S1API.Utils.EventHelper.AddSceneListener(value, S1NPC.Health.onDie);
             remove => global::S1API.Utils.EventHelper.RemoveListener(value, S1NPC.Health.onDie);
         }
 
@@ -3405,7 +3405,7 @@ namespace S1API.Entities
             {
                 var evt = GetInventoryContentsChanged(S1NPC.Inventory);
                 if (evt != null)
-                    global::S1API.Utils.EventHelper.AddListener(value, evt);
+                    global::S1API.Utils.EventHelper.AddSceneListener(value, evt);
             }
             remove
             {
@@ -4957,7 +4957,7 @@ namespace S1API.Entities
                 // This ensures the NPC is fully spawned before the RPC is sent
                 if (InstanceFinder.IsServer)
                 {
-                    MelonCoroutines.Start(DelayedVisibilityRPC());
+                    global::S1API.Internal.Lifecycle.SceneCoroutines.Start(DelayedVisibilityRPC());
                 }
 
                 // If this prefab included a Customer, ensure it's initialized; otherwise, respect non-customer NPCs
@@ -5398,7 +5398,7 @@ namespace S1API.Entities
 
 #if IL2CPPMELON
                 UnityAction<TNative> nativeHandler =
-                    DelegateSupport.ConvertDelegate<UnityAction<TNative>>(managedHandler)
+                    DelegateSupport.ConvertDelegate<UnityAction<TNative>>(global::S1API.Internal.Lifecycle.SceneReferences.Relay(managedHandler))
                     ?? throw new InvalidOperationException(
                         $"Could not create the native {eventName} listener.");
 #else
@@ -5593,7 +5593,7 @@ namespace S1API.Entities
             };
 
 #if IL2CPPMELON
-            return DelegateSupport.ConvertDelegate<NativeVehicleLifecycleAction>(managedHandler)
+            return DelegateSupport.ConvertDelegate<NativeVehicleLifecycleAction>(global::S1API.Internal.Lifecycle.SceneReferences.Relay(managedHandler))
                 ?? throw new InvalidOperationException(
                     $"Could not create the native {eventName} delegate.");
 #else

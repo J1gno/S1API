@@ -93,6 +93,10 @@ namespace S1API.Internal.Lifecycle
                     TimeManager.ResetBindings();
                     WeatherRuntime.ResetBindings();
                     HomeScreenScrollPatch.ResetInitializationState();
+                    PhoneApps.PhoneAppRegistry.ClearSceneState();
+                    TVAppRegistry.Clear();
+                    TryRun(Shops.CustomizationShopBuilder.Prune, "Failed to drop the unloaded customization shops");
+                    TryRun(SceneReferences.ReleaseAll, "Failed to release the unloaded scene's objects");
                     NPCAppearance.ResetMugshotState();
                     Compatibility.AvatarCompatibility.ResetRendering();
                     global::S1API.Rendering.IconFactory.ResetAccessoryIconState();
@@ -103,6 +107,7 @@ namespace S1API.Internal.Lifecycle
                     global::S1API.Cartel.Cartel.ResetState();
                     DialogueInjector.ResetState();
                     DialogueChoiceListener.ResetState();
+                    DialogueChoicePaging.ClearPaging();
                     ContactsAppPatches.ResetState();
                     NPCPatches.ResetState();
                     SupplierRuntimeCoordinator.CleanupForSceneChange();

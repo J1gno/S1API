@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using S1API.Internal.Lifecycle;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
 #if IL2CPPMELON
@@ -24,9 +26,10 @@ namespace S1API.Internal.Abstraction
             if (subscriptions.ContainsKey((listener, eventName)))
                 return;
 
-            NativeAction wrapped = listener;
+            NativeAction wrapped = SceneReferences.Relay(listener);
             subscribe(wrapped);
             subscriptions.Add((listener, eventName), wrapped);
+            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, eventName)));
         }
 
         internal static void RemoveListener(Action listener, object owner, string eventName, Action<NativeAction> unsubscribe)
@@ -42,6 +45,9 @@ namespace S1API.Internal.Abstraction
             subscriptions.Remove((listener, eventName));
         }
 
+        private static bool IsSubscribed(Delegate listener, object unityEvent) =>
+            EventSubscriptions.For(unityEvent, create: false)?.ContainsKey((listener, null)) == true;
+
         /// <summary>
         /// Drops the records of events the game has already destroyed.
         /// </summary>
@@ -54,20 +60,35 @@ namespace S1API.Internal.Abstraction
         /// <param name="unityEvent">The Unity event to subscribe to.</param>
         public static void AddListener(Action listener, UnityEvent unityEvent)
         {
-            if (listener == null || unityEvent == null)
+            if (listener == null || unityEvent == null || IsSubscribed(listener, unityEvent))
                 return;
 
-            var subscriptions = EventSubscriptions.For(unityEvent, create: true)!;
-            if (subscriptions.ContainsKey((listener, null)))
+            Subscribe(listener, listener, unityEvent);
+        }
+
+        /// <summary>
+        /// Adds a listener to an event of a scene object. It is let go once the scene, or the given owner, is gone.
+        /// </summary>
+        internal static void AddSceneListener(Action listener, UnityEvent unityEvent, UnityEngine.Object? owner = null)
+        {
+            if (listener == null || unityEvent == null || IsSubscribed(listener, unityEvent))
                 return;
 
+            var subscriptions = Subscribe(listener, SceneReferences.Relay(listener, owner), unityEvent);
+            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, null)), owner);
+        }
+
+        private static Dictionary<(Delegate, string?), object> Subscribe(Action listener, Action target, UnityEvent unityEvent)
+        {
 #if IL2CPPMELON
-            UnityAction wrapped = listener;
+            UnityAction wrapped = target;
 #else
-            UnityAction wrapped = new UnityAction(listener);
+            UnityAction wrapped = new UnityAction(target);
 #endif
             unityEvent.AddListener(wrapped);
+            var subscriptions = EventSubscriptions.For(unityEvent, create: true)!;
             subscriptions.Add((listener, null), wrapped);
+            return subscriptions;
         }
 
         /// <summary>
@@ -97,20 +118,36 @@ namespace S1API.Internal.Abstraction
         /// <param name="unityEvent">The Unity event to subscribe to.</param>
         public static void AddListener<T>(Action<T> listener, UnityEvent<T> unityEvent)
         {
-            if (listener == null || unityEvent == null)
+            if (listener == null || unityEvent == null || IsSubscribed(listener, unityEvent))
                 return;
 
-            var subscriptions = EventSubscriptions.For(unityEvent, create: true)!;
-            if (subscriptions.ContainsKey((listener, null)))
+            Subscribe(listener, listener, unityEvent);
+        }
+
+        /// <inheritdoc cref="AddSceneListener(Action, UnityEvent, UnityEngine.Object)"/>
+        internal static void AddSceneListener<T>(
+            Action<T> listener,
+            UnityEvent<T> unityEvent,
+            UnityEngine.Object? owner = null)
+        {
+            if (listener == null || unityEvent == null || IsSubscribed(listener, unityEvent))
                 return;
 
+            var subscriptions = Subscribe(listener, SceneReferences.Relay(listener, owner), unityEvent);
+            SceneReferences.ReleaseOnUnload(() => subscriptions.Remove((listener, null)), owner);
+        }
+
+        private static Dictionary<(Delegate, string?), object> Subscribe<T>(Action<T> listener, Action<T> target, UnityEvent<T> unityEvent)
+        {
 #if IL2CPPMELON
-            UnityAction<T> wrapped = listener;
+            UnityAction<T> wrapped = target;
 #else
-            UnityAction<T> wrapped = new UnityAction<T>(listener);
+            UnityAction<T> wrapped = new UnityAction<T>(target);
 #endif
             unityEvent.AddListener(wrapped);
+            var subscriptions = EventSubscriptions.For(unityEvent, create: true)!;
             subscriptions.Add((listener, null), wrapped);
+            return subscriptions;
         }
 
         /// <summary>
@@ -165,7 +202,7 @@ namespace S1API.Internal.Abstraction
                 return;
 
             var entry = new EventTrigger.Entry { eventID = eventType };
-            AddListener(listener, entry.callback);
+            AddSceneListener(listener, entry.callback, trigger);
             trigger.triggers.Add(entry);
         }
 
@@ -187,7 +224,7 @@ namespace S1API.Internal.Abstraction
             {
                 EventTrigger.Entry entry = trigger.triggers[i];
                 if (entry == null || entry.eventID != eventType
-                    || EventSubscriptions.For(entry.callback, create: false)?.ContainsKey((listener, null)) != true)
+                    || !IsSubscribed(listener, entry.callback))
                     continue;
 
                 RemoveListener(listener, entry.callback);

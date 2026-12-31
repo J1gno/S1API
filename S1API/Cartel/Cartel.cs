@@ -155,8 +155,8 @@ namespace S1API.Cartel
                 if (value == null)
                     return;
 
-                Action<ECartelStatus, ECartelStatus> forward = (oldStatus, newStatus) =>
-                    value(ConvertStatus(oldStatus), ConvertStatus(newStatus));
+                var forward = Internal.Lifecycle.SceneReferences.Relay<ECartelStatus, ECartelStatus>((oldStatus, newStatus) =>
+                    value(ConvertStatus(oldStatus), ConvertStatus(newStatus)));
                 NativeStatusHandler handler = forward;
                 S1Cartel.OnStatusChange += handler;
 

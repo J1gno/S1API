@@ -33,11 +33,8 @@ namespace S1API.Dialogues
             if (handlerRef == null)
                 return;
 
-            Action<string> listener = CreateListener(label, action);
-            handlerRef.onDialogueChoiceChosen.AddListener((UnityAction<string>)delegate (string choice)
-            {
-                listener(choice);
-            });
+            handlerRef.onDialogueChoiceChosen.AddListener(
+                global::S1API.Internal.Lifecycle.SceneReferences.UnityRelay(CreateListener(label, action)));
         }
 
         /// <summary>

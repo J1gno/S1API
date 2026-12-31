@@ -152,20 +152,20 @@ namespace S1API.Entities.Schedule
             switch (ArriveBehaviour)
             {
                 case LocationArriveBehaviour.SmokeBreak:
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleSmoking(schedule, true), action.onStartAction);
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleSmoking(schedule, false), action.onEndAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleSmoking(schedule, true), action.onStartAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleSmoking(schedule, false), action.onEndAction);
                     break;
                 case LocationArriveBehaviour.Graffiti:
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleGraffiti(this, schedule, action, markerPosition, true), action.onStartAction);
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleGraffiti(this, schedule, action, markerPosition, false), action.onEndAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleGraffiti(this, schedule, action, markerPosition, true), action.onStartAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleGraffiti(this, schedule, action, markerPosition, false), action.onEndAction);
                     break;
                 case LocationArriveBehaviour.Drinking:
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleDrinking(this, schedule, true), action.onStartAction);
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleDrinking(this, schedule, false), action.onEndAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleDrinking(this, schedule, true), action.onStartAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleDrinking(this, schedule, false), action.onEndAction);
                     break;
                 case LocationArriveBehaviour.HoldItem:
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleItemHolding(this, schedule, true), action.onStartAction);
-                    global::S1API.Utils.EventHelper.AddListener(() => ToggleItemHolding(this, schedule, false), action.onEndAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleItemHolding(this, schedule, true), action.onStartAction);
+                    global::S1API.Utils.EventHelper.AddSceneListener(() => ToggleItemHolding(this, schedule, false), action.onEndAction);
                     break;
                 case LocationArriveBehaviour.None:
                 default:
@@ -318,7 +318,7 @@ namespace S1API.Entities.Schedule
 
             // The game keeps walking the NPC to this marker while the action runs.
             action.Destination.position = standPoint.position;
-            MelonCoroutines.Start(SprayAtStandPoint(schedule, action, baseNpc.Movement));
+            global::S1API.Internal.Lifecycle.SceneCoroutines.Start(SprayAtStandPoint(schedule, action, baseNpc.Movement));
         }
 
         private static IEnumerator SprayAtStandPoint(

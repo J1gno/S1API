@@ -111,7 +111,7 @@ namespace S1API.Entities
                 if (!_isProcessingMugshots)
                 {
                     _isProcessingMugshots = true;
-                    MelonCoroutines.Start(ProcessMugshotQueue());
+                    global::S1API.Internal.Lifecycle.SceneCoroutines.Start(ProcessMugshotQueue());
                 }
             }
         }
